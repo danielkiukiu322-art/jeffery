@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Dog Pet Game</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe, #bae6fd);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            color: #334155;
+        }
+
+        .game-container {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 350px;
+        }
+
+        h1 {
+            margin-top: 0;
+            color: #0284c7;
+            font-size: 24px;
+        }
+
+        #gameCanvas {
+            background-color: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            margin: 15px 0;
+        }
+
+        .status-container {
+            margin: 15px 0;
+            text-align: left;
+        }
+
+        .label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            display: block;
+            font-size: 14px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            background-color: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            height: 20px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        #happiness-fill {
+            height: 100%;
+            width: 50%;
+            background: linear-gradient(90deg, #f43f5e, #10b981);
+            transition: width 0.3s ease;
+        }
+
+        #status-text {
+            font-style: italic;
+            margin-top: 5px;
+            display: block;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            background-color: #0ea5e9;
+            color: white;
+            border: none;
+            padding: 12px 8px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background-color: #0284c7;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>🐶 My Virtual Pup</h1>
+        
+        <canvas id="gameCanvas" width="300" height="200"></canvas>
+
+        <div class="status-container">
+            <span class="label">Happiness & Energy:</span>
+            <div class="progress-bar">
+                <div id="happiness-fill"></div>
+            </div>
+            <span id="status-text">Your dog is feeling okay!</span>
+        </div>
+
+        <div class="controls">
+            <button onclick="feedDog()">🍖 Feed</button>
+            <button onclick="playDog()">⚽ Play</button>
+            <button onclick="petDog()">👋 Pet</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const happinessFill = document.getElementById('happiness-fill');
+        const statusText = document.getElementById('status-text');
+
+        // Game State
+        let happiness = 50;
+        let actionTimer = 0;
+        let currentAction = 'idle'; // idle, eating, playing, petting
+
+        // Dog animation offsets
+        let tailAngle = 0;
+        let tailDirection = 1;
+        let earY = 0;
+        let earDirection = 0.2;
+
+        // Decrease happiness over time
+        setInterval(() => {
+            if (happiness > 0) {
+                happiness -= 1;
+                updateUI();
+            }
+        }, 1000);
+
+        function updateUI() {
+            // Update progress bar
+            happinessFill.style.width = happiness + '%';
+            
+            // Update status text based on levels
+            if (happiness > 80) {
+                statusText.innerText = "Super happy! Tail is wagging crazy!";
+            } else if (happiness > 40) {
+                statusText.innerText = "Doing good, wants some attention.";
+            } else if (happiness > 15) {
+                statusText.innerText = "Getting bored and hungry...";
+            } else {
+                statusText.innerText = "Whining... Please play with me! 😢";
+            }
+        }
+
+        // Actions
+        function feedDog() {
+            happiness = Math.min(100, happiness + 15);
+            triggerAction('eating');
+        }
+
+        function playDog() {
+            happiness = Math.min(100, happiness + 20);
+            triggerAction('playing');
+        }
+
+        function petDog() {
+            happiness = Math.min(100, happiness + 10);
+            triggerAction('petting');
+        }
+
+        function triggerAction(action) {
+            currentAction = action;
+            actionTimer = 60; // Duration of action animation
+            updateUI();
+        }
+
+        // Game Loop / Drawing
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Handle action timers
+            if (actionTimer > 0) {
+                actionTimer--;
+                if (actionTimer === 0) currentAction = 'idle';
+            }
+
+            // Tail Wagging Logic (speeds up if happy)
+            let wagSpeed = happiness > 80 ? 0.4 : 0.15;
+            tailAngle += wagSpeed * tailDirection;
+            if (Math.abs(tailAngle) > 0.4) tailDirection *= -1;
+
+            // Ear Bounce Logic
+            earY += earDirection;
+            if (earY > 3 || earY < 0) earDirection *= -1;
+
+            // --- DRAW ACCESSORIES / ENVIRONMENT ---
+            if (currentAction === 'eating' && actionTimer > 0) {
+                // Food Bowl
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.ellipse(210, 155, 20, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#78350f'; // Kibble color
+                ctx.beginPath();
+                ctx.ellipse(210, 152, 14, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            if (currentAction === 'playing' && actionTimer > 0) {
+                // Toy Ball bounces
+                let ballY = 140 + Math.sin(actionTimer * 0.3) * 20;
+                ctx.fillStyle = '#eab308';
+                ctx.beginPath();
+                ctx.arc(220, ballY, 12, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // --- DRAW DOG ---
+            let dogX = 120;
+            let dogY = 110;
+
+            // Tail
+            ctx.strokeStyle = '#c2410c';
+            ctx.lineWidth = 10;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(dogX - 45, dogY + 10);
+            ctx.lineTo(dogX - 70, dogY - 10 + (tailAngle * 40));
+            ctx.stroke();
+
+            // Feet
+            ctx.fillStyle = '#ea580c';
+            ctx.fillRect(dogX - 35, dogY + 30, 14, 20); // Back left
+            ctx.fillRect(dogX - 15, dogY + 30, 14, 20); // Back right
+            ctx.fillRect(dogX + 10, dogY + 30, 14, 20); // Front left
+            ctx.fillRect(dogX + 30, dogY + 30, 14, 20); // Front right
+
+            // Body
+            ctx.fillStyle = '#ea580c'; // Golden brown
+            ctx.beginPath();
+            ctx.ellipse(dogX, dogY + 10, 50, 35, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Head
+            let headX = dogX + 35;
+            let headY = dogY - 25;
+            ctx.beginPath();
+            ctx.arc(headX, headY, 28, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Snout / Muzzle
+            ctx.fillStyle = '#fed7aa';
+            ctx.beginPath();
+            ctx.ellipse(headX + 15, headY + 8, 16, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Nose
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(headX + 26, headY + 4, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eyes
+            ctx.fillStyle = '#0f172a';
+            if (currentAction === 'petting') {
+                // Happy/closed eyes arches
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(headX + 8, headY - 4, 4, Math.PI, 0); ctx.stroke();
+                ctx.beginPath(); ctx.arc(headX - 6, headY - 4, 4, Math.PI, 0); ctx.stroke();
+            } else {
+                // Normal round eyes
+                ctx.beginPath(); ctx.arc(headX + 8, headY - 4, 4, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(headX - 6, headY - 4, 4, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Ears (Floppy)
+            ctx.fillStyle = '#c2410c';
+            ctx.beginPath();
+            ctx.ellipse(headX - 18, headY - 10 + earY, 8, 20, Math.PI / 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            // --- DRAW EFFECTS ---
+            if (currentAction === 'petting' && actionTimer > 0) {
+                // Heart icons floating up
+                ctx.fillStyle = '#f43f5e';
+                ctx.font = '20px Arial';
+                ctx.fillText('❤️', headX - 10, headY - 40 - (actionTimer % 20));
+            }
+
+            requestAnimationFrame(draw);
+        }
+
+        // Initialize UI and start game loop
+        updateUI();
+        draw();
+    </script>
+</body>
+</html>
